@@ -1,0 +1,11 @@
+{
+  "name": "farma-sistem",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Control local de inventario para farmacia",
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "jspdf": "^3.0.4",
+    "jspdf-autotable": "^5.0.2"
+  }
+}

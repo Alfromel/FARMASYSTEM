@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#126d59">
+  <title>Farma System | Control de inventario</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="themes.css">
+  <script src="vendor/exceljs.min.js" defer></script>
+  <script src="vendor/jspdf.umd.min.js" defer></script>
+  <script src="vendor/jspdf.plugin.autotable.min.js" defer></script>
+  <script src="conexion.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4V7zM3 7l9 4 9-4M12 11v10"/></symbol>
+    <symbol id="i-arrows" viewBox="0 0 24 24"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19L12 3zM12 9v4m0 3h.01"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8M15 7h6v6"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2 11h11l3-8H6M9 20h.01M17 20h.01"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  </svg>
+
+  <main class="access-screen" id="login-screen">
+    <form class="access-card" id="login-form">
+      <span class="brand-mark">✚</span>
+      <h1>Farma Sistem</h1>
+      <p>Ingresa con tu código de cliente y contraseña.</p>
+      <label>Código de cliente<input name="codigo" required maxlength="40" autocomplete="username"></label>
+      <label>Contraseña<input name="clave" type="password" required maxlength="72" autocomplete="current-password"></label>
+      <p class="sales-error" id="login-error" role="alert" hidden></p>
+      <button class="button button-primary" type="submit">Ingresar</button>
+    </form>
+  </main>
+
+  <div class="app" id="pharmacy-app" hidden>
+    <aside class="sidebar">
+      <button class="brand module-link" type="button" data-module="resumen" aria-label="Farma Sistem, inicio">
+        <span class="brand-mark">✚</span><span><strong>farma<span>system</span></strong><small>CONTROL DE FARMACIA</small></span>
+      </button>
+      <div class="workspace-label">ESPACIO DE TRABAJO</div>
+      <div class="workspace"><span class="workspace-icon">✚</span><span class="identity-text"><strong id="workspace-name">Mi farmacia</strong><small>Panel de gestión</small></span><span class="workspace-dots">•••</span></div>
+      <div class="nav-label">PRINCIPAL</div>
+      <nav class="navigation" aria-label="Navegación principal">
+        <button class="nav-link module-link" type="button" data-module="ventas"><svg><use href="#i-cart"/></svg> <span class="nav-text">Vender</span></button>
+        <button class="nav-link module-link" type="button" data-module="resumen"><svg><use href="#i-grid"/></svg> <span class="nav-text">Resumen</span> <span class="nav-arrow">›</span></button>
+        <button class="nav-link module-link" type="button" data-module="categorias"><svg><use href="#i-grid"/></svg> <span class="nav-text">Categorías</span></button>
+        <button class="nav-link module-link" type="button" data-module="inventario"><svg><use href="#i-box"/></svg> <span class="nav-text">Inventario</span></button>
+        <div class="mobile-more-menu" id="mobile-more-menu">
+          <button class="nav-link module-link" type="button" data-module="movimientos"><svg><use href="#i-arrows"/></svg> <span class="nav-text">Movimientos</span></button>
+          <button class="nav-link module-link" type="button" data-module="ganancias"><svg><use href="#i-trend"/></svg> <span class="nav-text">Ganancias</span></button>
+          <button class="nav-link module-link" type="button" data-module="alertas"><svg><use href="#i-alert"/></svg> <span class="nav-text">Alertas</span> <span id="nav-alert-count" class="nav-count">0</span></button>
+        </div>
+        <button class="mobile-more-button" type="button" id="mobile-more-button" aria-expanded="false" aria-controls="mobile-more-menu"><svg><use href="#i-more"/></svg><span>Más</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="help-card"><span class="help-icon">✦</span><strong>Tu inventario, en orden.</strong><p>Un mejor control empieza con información al día.</p><button type="button" class="help-link module-link" data-module="inventario">Ver inventario <span>→</span></button></div>
+        <div class="profile"><span class="avatar">FS</span><span class="identity-text"><strong id="profile-name">Mi farmacia</strong><small id="profile-owner">Administrador local</small></span><span class="profile-dots">⋯</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar"><div class="breadcrumb"><span class="breadcrumb-prefix">Panel de control <span>/</span></span> <strong id="breadcrumb-module">Resumen</strong></div><div class="topbar-right"><button type="button" class="theme-trigger" id="open-guide" aria-haspopup="dialog"><span aria-hidden="true">?</span> Guía</button><button type="button" class="theme-trigger" id="open-theme" aria-label="Personalizar farmacia y colores"><span aria-hidden="true">✦</span> <span class="theme-trigger-label">Personalizar</span></button><button type="button" class="theme-trigger" id="customer-logout" aria-label="Cerrar sesión">Salir</button><span class="today"><svg><use href="#i-calendar"/></svg><span id="today-label"></span></span><span class="top-avatar">FS</span></div></header>
+      <div class="content" id="inicio">
+        <div class="page-heading"><div><div class="eyebrow"><span></span> TU ESPACIO DE TRABAJO</div><h1 id="page-title">Hola, bienvenido de nuevo <span>✳</span></h1><p id="page-description">Aquí tienes un resumen de lo que sucede en tu farmacia.</p></div><div class="heading-actions"><button class="button button-outline" id="open-product"><svg><use href="#i-plus"/></svg> Nuevo producto</button><button class="button button-primary" id="open-entry"><svg><use href="#i-plus"/></svg> Registrar ingreso</button></div></div>
+
+        <section class="summary-banner" aria-label="Resumen del inventario">
+          <div class="banner-copy"><span class="banner-pill"><span>✦</span> TODO BAJO CONTROL</span><h2>Una farmacia organizada<br>empieza aquí.</h2><p>Gestiona tus productos, controla tus lotes y mantente al tanto de cada vencimiento.</p><button class="module-link banner-link" type="button" data-module="inventario">Ver mi inventario <span>→</span></button></div>
+          <div class="banner-art" aria-hidden="true"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-plus plus-one">✚</div><div class="art-plus plus-two">✚</div><div class="art-card art-card-back"><span>✚</span><i></i><i></i></div><div class="art-card art-card-front"><div class="art-badge">✚</div><div><i></i><i></i></div><span class="art-check">✓</span></div><div class="art-pill pill-one"></div><div class="art-pill pill-two"></div></div>
+        </section>
+
+        <div class="section-title overview-title"><div><h2>Resumen general</h2><p>Un vistazo rápido a tu inventario</p></div><span class="updated"><span></span> Datos actualizados</span></div>
+        <section class="metrics" aria-label="Indicadores de inventario">
+          <article class="metric"><div class="metric-top"><span>Productos registrados</span><div class="metric-icon green"><svg><use href="#i-box"/></svg></div></div><strong id="metric-products">0</strong><p><span class="metric-dot green-dot"></span> En tu catálogo</p></article>
+          <article class="metric"><div class="metric-top"><span>Stock disponible</span><div class="metric-icon blue"><svg><use href="#i-trend"/></svg></div></div><strong id="metric-units">0</strong><p><span class="metric-dot blue-dot"></span> Unidades no vencidas</p></article>
+          <article class="metric"><div class="metric-top"><span>Stock bajo</span><div class="metric-icon orange"><svg><use href="#i-alert"/></svg></div></div><strong id="metric-low">0</strong><p><span class="metric-dot orange-dot"></span> 12 unidades o menos</p></article>
+          <article class="metric"><div class="metric-top"><span>Por vencer</span><div class="metric-icon red"><svg><use href="#i-calendar"/></svg></div></div><strong id="metric-expiring">0</strong><p><span class="metric-dot red-dot"></span> Próximos 15 días</p></article>
+        </section>
+
+        <section class="module-shortcuts" aria-label="Módulos de la farmacia">
+          <div class="section-title"><div><h2>Módulos de trabajo</h2><p>Accede a cada sección desde el menú</p></div></div>
+          <div class="module-cards">
+            <button class="module-card module-link" type="button" data-module="ventas"><span class="section-icon"><svg><use href="#i-cart"/></svg></span><span><strong>Vender</strong><small>Vende y genera comprobantes</small></span><span class="module-card-arrow">→</span></button>
+            <button class="module-card module-link" type="button" data-module="categorias"><span class="section-icon"><svg><use href="#i-grid"/></svg></span><span><strong>Categorías</strong><small>Organiza tus productos</small></span><span class="module-card-arrow">→</span></button>
+            <button class="module-card module-link" type="button" data-module="inventario"><span class="section-icon"><svg><use href="#i-box"/></svg></span><span><strong>Inventario</strong><small>Productos, lotes y existencias</small></span><span class="module-card-arrow">→</span></button>
+            <button class="module-card module-link" type="button" data-module="movimientos"><span class="section-icon pale-blue"><svg><use href="#i-arrows"/></svg></span><span><strong>Movimientos</strong><small>Historial de ingresos y salidas</small></span><span class="module-card-arrow">→</span></button>
+            <button class="module-card module-link" type="button" data-module="ganancias"><span class="section-icon"><svg><use href="#i-trend"/></svg></span><span><strong>Ganancias</strong><small>Ventas y ganancia bruta</small></span><span class="module-card-arrow">→</span></button>
+            <button class="module-card module-link" type="button" data-module="alertas"><span class="section-icon amber"><svg><use href="#i-alert"/></svg></span><span><strong>Alertas</strong><small>Stock bajo y vencimientos</small></span><span class="module-card-arrow">→</span></button>
+          </div>
+        </section>
+
+        <div class="dashboard-grid">
+          <section class="panel inventory-panel" id="inventario">
+            <div class="panel-heading"><div><div class="title-with-icon"><span class="section-icon"><svg><use href="#i-box"/></svg></span><h2>Inventario de productos</h2></div><p>Consulta tus existencias. Las exportaciones incluyen todo el inventario.</p></div><div class="export-actions"><button class="button button-outline" id="export-excel"><svg><use href="#i-download"/></svg> Excel</button><button class="button button-outline" id="export-pdf"><svg><use href="#i-download"/></svg> PDF</button></div></div>
+            <div class="toolbar"><label class="search"><svg><use href="#i-search"/></svg><input id="search" type="search" placeholder="Buscar producto, código o lote..." aria-label="Buscar producto, código o lote"></label><select id="status-filter" aria-label="Filtrar por estado"><option value="all">Todos los estados</option><option value="low">Stock bajo</option><option value="expired">Vencidos</option><option value="expiring">Por vencer</option></select><button class="button button-soft" id="open-output">Registrar salida <span>↗</span></button></div>
+            <div class="table-wrap"><table><thead><tr><th>PRODUCTO</th><th>LOTE / INGRESO</th><th>VENCIMIENTO</th><th>STOCK DISPONIBLE DEL LOTE</th><th>ESTADO</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody id="inventory-body"></tbody></table><div class="empty-state" id="inventory-empty"><div class="empty-icon"><svg><use href="#i-box"/></svg></div><strong>Tu inventario empieza aquí</strong><p>Agrega un producto e indica su stock inicial para comenzar a llevar el control.</p><button class="text-button" id="empty-product">Agregar mi primer producto <span>→</span></button></div></div>
+            <div class="panel-footer"><span id="inventory-count">0 lotes en inventario</span><span>Control por lote <svg><use href="#i-chevron"/></svg></span></div>
+          </section>
+          <div class="side-panels">
+            <section class="panel alerts-panel" id="alertas"><div class="panel-heading compact"><div><div class="title-with-icon"><span class="section-icon amber"><svg><use href="#i-alert"/></svg></span><h2>Alertas importantes</h2></div><p>Requieren tu atención</p></div><span class="alert-counter" id="alert-count">0</span></div><div id="alerts-list"></div></section>
+            <section class="panel movements-panel" id="movimientos"><div class="panel-heading compact"><div><div class="title-with-icon"><span class="section-icon pale-blue"><svg><use href="#i-arrows"/></svg></span><h2>Historial de movimientos</h2></div><p>Ingresos y salidas registrados</p></div><button class="button button-soft" id="open-output-movements">Registrar salida ↗</button></div><div id="movements-list"></div></section>
+          </div>
+        </div>
+        <section class="sales-panel" id="ventas">
+          <div class="sales-grid">
+            <div class="panel sales-catalog">
+              <div class="panel-heading"><div><div class="title-with-icon"><span class="section-icon"><svg><use href="#i-search"/></svg></span><h2>Buscar productos</h2></div><p>Busca por nombre o código y agrégalos a la venta.</p></div></div>
+              <form id="sales-search-form" class="sales-search"><label class="search"><svg><use href="#i-search"/></svg><input id="sales-search" type="search" placeholder="Nombre o código del producto..." aria-label="Buscar producto para la venta" autocomplete="off"></label><button class="button button-outline" type="submit">Buscar</button></form>
+              <div id="sales-search-results" class="sales-search-results"></div>
+            </div>
+            <div class="panel sales-cart">
+              <div class="panel-heading"><div><div class="title-with-icon"><span class="section-icon"><svg><use href="#i-cart"/></svg></span><h2>Venta actual</h2></div><p>Modifica las cantidades antes de registrar.</p></div></div>
+              <div id="sales-cart-items"></div>
+              <div class="sales-checkout">
+                <div id="sales-costs"></div>
+                <label for="sales-payment">Método de pago</label>
+                <select id="sales-payment" required><option value="">Selecciona un método</option><option value="Efectivo">Efectivo</option><option value="QR">QR</option></select>
+                <small>El pago por QR solo se registra; no se genera ni verifica el pago.</small>
+                <div class="sales-total"><span>Total a pagar</span><strong id="sales-total">0,00</strong></div>
+                <button type="button" class="button button-primary" id="complete-sale">Registrar venta</button>
+                <p id="sales-error" class="sales-error" role="alert" hidden></p>
+              </div>
+            </div>
+          </div>
+          <div class="panel sales-history"><div class="panel-heading"><div><div class="title-with-icon"><span class="section-icon"><svg><use href="#i-clock"/></svg></span><h2>Comprobantes de ventas</h2></div><p>Consulta las ventas registradas desde esta sección.</p></div></div><div id="sales-history-list"></div></div>
+        </section>
+        <section class="panel category-panel" id="categorias">
+          <div class="panel-heading"><div><div class="title-with-icon"><span class="section-icon"><svg><use href="#i-grid"/></svg></span><h2>Categorías de productos</h2></div><p>Organiza tu catálogo y administra sus categorías</p></div><button class="button button-primary" type="button" id="open-category"><svg><use href="#i-plus"/></svg> Nueva categoría</button></div>
+          <div id="category-list"></div>
+        </section>
+        <section class="profit-panel" id="ganancias">
+          <div class="profit-metrics">
+            <article class="metric"><div class="metric-top"><span>Ventas registradas</span><div class="metric-icon blue"><svg><use href="#i-arrows"/></svg></div></div><strong id="profit-sales">0</strong><p>Movimientos de venta</p></article>
+            <article class="metric"><div class="metric-top"><span>Importe vendido</span><div class="metric-icon green"><svg><use href="#i-trend"/></svg></div></div><strong id="profit-revenue">0,00</strong><p>Ventas con precio registrado</p></article>
+            <article class="metric"><div class="metric-top"><span>Ganancia bruta</span><div class="metric-icon orange"><svg><use href="#i-trend"/></svg></div></div><strong id="profit-total">0,00</strong><p>Ventas con precio y costo registrados</p></article>
+          </div>
+          <div class="panel profit-table-panel">
+            <div class="panel-heading"><div><div class="title-with-icon"><span class="section-icon"><svg><use href="#i-trend"/></svg></span><h2>Detalle de ventas</h2></div><p>Ganancia bruta = venta menos costo de adquisición. No incluye gastos, impuestos ni devoluciones.</p></div><button class="button button-soft module-link" type="button" data-module="ventas">Ir a vender ↗</button></div>
+            <p class="profit-notice" id="profit-notice" hidden></p>
+            <div class="table-wrap"><table><thead><tr><th>FECHA</th><th>PRODUCTO / LOTE</th><th>UNIDADES</th><th>PRECIO UNITARIO</th><th>COSTO UNITARIO</th><th>VENTA</th><th>GANANCIA BRUTA</th></tr></thead><tbody id="profit-body"></tbody></table><div class="mini-empty" id="profit-empty"><span class="mini-symbol">↗</span><strong>Aún no hay ventas</strong>Registra una salida con motivo «Venta» para ver tus ganancias.</div></div>
+          </div>
+        </section>
+        <footer><span>© Farma Sistem · Gestión inteligente para tu farmacia</span><span>Hecho para cuidar lo que importa <span class="heart">♥</span></span></footer>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="guide-dialog" aria-labelledby="guide-title">
+    <div class="guide-content">
+      <div class="dialog-heading"><div><span class="dialog-kicker">CENTRO DE AYUDA</span><h2 id="guide-title">Guía de uso</h2><p>Aprende a gestionar tu farmacia paso a paso, sin salir del sistema.</p></div><button type="button" class="close-dialog" aria-label="Cerrar guía">×</button></div>
+      <div class="guide-intro"><strong>Para comenzar</strong><p>Crea una categoría, registra tu primer producto y agrega sus existencias. Usa el menú para cambiar de sección; en celular, Movimientos, Ganancias y Alertas están en «Más».</p></div>
+      <div class="guide-sections">
+        <details open><summary>Resumen</summary><p>Consulta los productos registrados, las unidades disponibles, el stock bajo y los productos o lotes próximos a vencer. Desde aquí puedes entrar a los demás módulos.</p></details>
+        <details><summary>Categorías</summary><ol><li>Entra en <strong>Categorías</strong> y selecciona <strong>Nueva categoría</strong>.</li><li>Escribe un nombre y guarda. También puedes crearla desde el formulario de producto.</li><li>Usa <strong>Editar</strong> para cambiar el nombre o <strong>Eliminar</strong> si no tiene productos asignados.</li></ol></details>
+        <details><summary>Crear o editar productos</summary><ol><li>Selecciona <strong>Nuevo producto</strong>. Completa nombre, código único, categoría, fecha de vencimiento y precios de ingreso y venta por unidad.</li><li>Si ya tienes unidades, indica el stock inicial y el número de lote del envase; puedes escribir uno nuevo o buscar un número ya registrado y elegirlo en las sugerencias. Se crea un lote independiente para este producto, sin copiar existencias ni otros datos. El proveedor es opcional. El ingreso usa la fecha de hoy y el costo indicado; el vencimiento no puede ser anterior a hoy.</li><li>Si todavía no tienes unidades, deja el stock en cero y los datos del lote vacíos. Guarda el producto y registra su ingreso más adelante.</li><li>En <strong>Inventario</strong>, usa <strong>Editar producto</strong> para cambiar sus datos. Los cambios de precios no modifican costos de lotes ni ventas anteriores.</li></ol><p>La fecha del producto es de referencia. Los lotes tienen su propia fecha; cambiar la del producto no cambia los lotes existentes.</p></details>
+        <details><summary>Registrar un ingreso</summary><ol><li>Pulsa <strong>Registrar ingreso</strong> y selecciona un producto ya creado.</li><li>Indica número real de lote, proveedor opcional, fecha de ingreso, vencimiento, cantidad y costo por unidad.</li><li>Revisa los datos y pulsa <strong>Guardar ingreso</strong>. Cada ingreso crea un lote y un movimiento.</li></ol><p>La fecha de ingreso no puede ser futura ni posterior al vencimiento.</p></details>
+        <details><summary>Inventario y lotes</summary><p>Busca por nombre, código, categoría o lote y filtra por estado. Cada fila muestra el lote, su fecha de ingreso, vencimiento, stock disponible y estado.</p><p>Con <strong>Editar lote</strong> puedes corregir su número y proveedor; si un lote antiguo no tiene número, usa <strong>Completar lote</strong>. Las cantidades y ganancias no cambian.</p><p><strong>Eliminar lote</strong> borra sus existencias y movimientos. <strong>Eliminar producto</strong> borra todos sus lotes y movimientos. Ambas acciones requieren confirmación y no se pueden deshacer.</p></details>
+        <details><summary>Vender y comprobantes</summary><ol><li>En <strong>Vender</strong>, busca por nombre o código, revisa el precio de venta y agrega uno o varios productos. Ajusta las cantidades con + y − o escríbelas en la venta actual.</li><li>Revisa el total, elige efectivo o QR y pulsa <strong>Registrar venta</strong>. QR solo registra el método: no genera ni verifica el pago.</li><li>El sistema descuenta primero los lotes no vencidos que vencen antes. Si falta el costo de un lote antiguo, indícalo antes de registrar.</li><li>Consulta el comprobante en pantalla o descárgalo en PDF desde el historial. Es un comprobante interno, no una factura fiscal.</li></ol><p>Los comprobantes conservan los datos de la venta incluso si se elimina después un producto o lote. Los movimientos asociados eliminados dejan de aparecer en Ganancias.</p></details>
+        <details><summary>Registrar una salida</summary><p>En Inventario o Movimientos, usa <strong>Registrar salida</strong> para elegir manualmente un lote, la cantidad y el motivo. Para una venta manual se solicita el precio y costo; estas ventas no generan comprobante. No se puede vender un lote vencido.</p></details>
+        <details><summary>Movimientos y ganancias</summary><p><strong>Movimientos</strong> muestra el historial de ingresos y salidas con fecha, lote, cantidad y nota. <strong>Ganancias</strong> muestra las salidas registradas como venta y su detalle.</p><p>La ganancia bruta es (precio de venta − costo del lote) × unidades. No incluye gastos, impuestos ni devoluciones. Las ventas antiguas sin precio o costo histórico aparecen como no calculables y no se incluyen en la ganancia total.</p></details>
+        <details><summary>Alertas y vencimientos</summary><p>El stock bajo se activa con <strong>12 unidades o menos</strong> por producto, sumando sus lotes no vencidos. Los lotes vencidos no cuentan como stock disponible.</p><p>La alerta <strong>Por vencer</strong> cubre desde hoy hasta los próximos <strong>15 días</strong>. Si el producto todavía no tiene lotes, se usa su fecha de referencia; cuando tiene lotes, se usan las fechas de estos.</p></details>
+        <details><summary>Descargar Excel o PDF</summary><p>En <strong>Inventario</strong>, pulsa <strong>Excel</strong> o <strong>PDF</strong>. El reporte incluye el inventario completo, independientemente de los filtros, y utiliza el nombre y color personalizados.</p><p>Estos archivos son reportes, no respaldos que se puedan restaurar.</p></details>
+        <details><summary>Personalizar y cuidar tus datos</summary><p>En <strong>Personalizar</strong>, escribe el nombre de la farmacia y del dueño o dueña, elige un color y pulsa <strong>Guardar cambios</strong>.</p><p>Este prototipo guarda datos en Supabase sin protección de acceso. No uses información real. Los archivos Excel y PDF son reportes y no permiten restaurar el inventario.</p></details>
+      </div>
+      <div class="dialog-actions"><button type="button" class="button button-primary close-dialog">Entendido</button></div>
+    </div>
+  </dialog>
+
+  <dialog id="receipt-dialog" aria-labelledby="receipt-title">
+    <div class="receipt-content">
+      <div class="dialog-heading"><div><span class="dialog-kicker">VENTA REGISTRADA</span><h2 id="receipt-title">Comprobante digital</h2><p>Comprobante interno · No es una factura fiscal.</p></div><button type="button" class="close-dialog" aria-label="Cerrar comprobante">×</button></div>
+      <div id="receipt-details"></div>
+      <p class="sales-error" id="receipt-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" class="button button-outline close-dialog">Cerrar</button><button type="button" class="button button-primary" id="receipt-pdf"><svg><use href="#i-download"/></svg> Descargar PDF</button></div>
+    </div>
+  </dialog>
+
+  <dialog id="product-dialog">
+    <form id="product-form">
+      <div class="dialog-heading"><div><span class="dialog-kicker">CATÁLOGO</span><h2 id="product-dialog-title">Nuevo producto</h2><p>Registra la información básica del producto.</p></div><button type="button" class="close-dialog" aria-label="Cerrar">×</button></div>
+      <div class="form-grid">
+        <label class="full">Nombre del producto <input name="name" required maxlength="100" placeholder="Ej. Paracetamol 500 mg"></label>
+        <label>Código o referencia <input name="code" required maxlength="40" placeholder="Ej. MED-001"></label>
+        <label>Categoría <select name="category" required></select><button type="button" class="text-button category-add-inline" id="product-add-category">+ Crear categoría</button></label>
+        <label>Fecha de vencimiento <input name="expiry" type="date" required><small>Fecha de referencia; cada ingreso puede tener otra fecha.</small></label>
+        <label id="initial-stock-field">Stock disponible inicial <input name="initialStock" type="number" min="0" max="1000000000" step="1" value="0" required><small>El ingreso se registra con la fecha de hoy.</small></label>
+        <fieldset class="batch-mode full" id="initial-batch-mode">
+          <legend>Lote inicial</legend>
+          <div class="batch-mode-options">
+            <label><input type="radio" name="batchMode" value="new" checked><span>＋ Nuevo lote</span></label>
+            <label><input type="radio" name="batchMode" value="existing"><span>⌕ Buscar lote</span></label>
+          </div>
+          <small id="batch-mode-help">Elige el número del lote del envase. El lote será independiente para este producto.</small>
+        </fieldset>
+        <label id="initial-batch-field">Número de lote inicial <input name="initialBatch" maxlength="60" placeholder="Ej. L-2024-001"><small>Obligatorio si hay stock inicial.</small></label>
+        <div class="batch-search" id="existing-batch-field" hidden>
+          <label for="existing-batch">Buscar número de lote</label>
+          <input id="existing-batch" type="search" name="existingBatch" maxlength="60" placeholder="Escribe para buscar..." autocomplete="off" aria-describedby="batch-search-help">
+          <small id="batch-search-help">Escribe parte del número y elige un resultado. Solo se reutiliza el número.</small>
+          <div class="batch-results" id="batch-results" aria-label="Resultados de búsqueda de lotes" hidden></div>
+          <small id="batch-search-status" role="status" aria-live="polite"></small>
+        </div>
+        <label id="initial-supplier-field">Proveedor del lote inicial <input name="initialSupplier" maxlength="100" placeholder="Nombre del proveedor (opcional)"></label>
+        <label>Precio de ingreso por unidad <input name="defaultCost" type="number" min="0" max="1000000000" step="0.01" required placeholder="0.00"><small>Costo de referencia para nuevos ingresos.</small></label>
+        <label>Precio de venta por unidad <input name="price" type="number" min="0" max="1000000000" step="0.01" required placeholder="0.00"></label>
+      </div>
+      <div class="dialog-actions"><button type="button" class="button button-outline close-dialog">Cancelar</button><button class="button button-primary" type="submit">Guardar producto</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="lot-dialog"><form id="lot-form"><div class="dialog-heading"><div><span class="dialog-kicker">INVENTARIO</span><h2>Editar lote</h2><p id="lot-dialog-description"></p></div><button type="button" class="close-dialog" aria-label="Cerrar">×</button></div><div class="form-grid"><label class="full">Número de lote <input name="batch" required maxlength="60" placeholder="Número indicado en el envase"></label><label class="full">Proveedor <input name="supplier" maxlength="100" placeholder="Nombre del proveedor (opcional)"><small>La corrección se reflejará también en los movimientos y reportes.</small></label></div><div class="dialog-actions"><button type="button" class="button button-outline close-dialog">Cancelar</button><button class="button button-primary" type="submit">Guardar lote</button></div></form></dialog>
+
+  <dialog id="category-dialog"><form id="category-form"><div class="dialog-heading"><div><span class="dialog-kicker">CATÁLOGO</span><h2 id="category-dialog-title">Nueva categoría</h2><p>Organiza los productos de tu farmacia.</p></div><button type="button" class="close-dialog" aria-label="Cerrar">×</button></div><div class="form-grid"><label class="full">Nombre de la categoría <input name="name" required maxlength="60" placeholder="Ej. Analgésicos"></label></div><div class="dialog-actions"><button type="button" class="button button-outline close-dialog">Cancelar</button><button class="button button-primary" type="submit">Guardar categoría</button></div></form></dialog>
+
+  <dialog id="theme-dialog"><form id="theme-form"><div class="dialog-heading"><div><span class="dialog-kicker">TU FARMACIA</span><h2>Personaliza tu espacio</h2><p>Agrega los datos de tu farmacia y elige sus colores.</p></div><button type="button" class="close-dialog" aria-label="Cerrar">×</button></div><div class="form-grid identity-fields"><label>Nombre de la farmacia <input id="theme-pharmacy" maxlength="60" placeholder="Ej. Farmacia San José"></label><label>Nombre del dueño o dueña <input id="theme-owner" maxlength="60" placeholder="Ej. María Pérez"></label></div><div class="theme-options"><strong>Colores disponibles</strong><div class="theme-swatches" aria-label="Colores disponibles"><button type="button" class="theme-swatch" data-color="#14785e" style="--swatch:#14785e" aria-label="Verde" title="Verde"></button><button type="button" class="theme-swatch" data-color="#2563a6" style="--swatch:#2563a6" aria-label="Azul" title="Azul"></button><button type="button" class="theme-swatch" data-color="#7551a7" style="--swatch:#7551a7" aria-label="Violeta" title="Violeta"></button><button type="button" class="theme-swatch" data-color="#b44e64" style="--swatch:#b44e64" aria-label="Rosa" title="Rosa"></button><button type="button" class="theme-swatch" data-color="#a36727" style="--swatch:#a36727" aria-label="Ámbar" title="Ámbar"></button><button type="button" class="theme-swatch" data-color="#327b83" style="--swatch:#327b83" aria-label="Turquesa" title="Turquesa"></button></div><label class="custom-color"><span><strong>Color personalizado</strong><small>Elige cualquier tono que te guste.</small></span><input id="theme-color" type="color" value="#14785e" aria-label="Elegir color personalizado"></label><div class="theme-preview" id="theme-preview"><span>✚</span><div><strong id="theme-preview-name">Mi farmacia</strong><small id="theme-preview-owner">Administrador local</small></div><b>Vista previa</b></div><p class="theme-hint">Los datos se guardan en la farmacia de prueba. Los tonos claros se oscurecen para mantener la legibilidad.</p></div><div class="dialog-actions"><button type="button" class="button button-outline close-dialog">Cancelar</button><button type="submit" class="button button-primary">Guardar cambios</button></div></form></dialog>
+
+  <dialog id="entry-dialog"><form id="entry-form"><div class="dialog-heading"><div><span class="dialog-kicker">INVENTARIO</span><h2>Registrar ingreso</h2><p>Agrega existencias y conserva la trazabilidad por lote.</p></div><button type="button" class="close-dialog" aria-label="Cerrar">×</button></div><div class="form-grid"><label class="full">Producto <select name="productId" required></select></label><label>Número de lote <input name="batch" required maxlength="60" placeholder="Ej. L-2024-001"></label><label>Proveedor <input name="supplier" maxlength="100" placeholder="Nombre del proveedor"></label><label>Fecha de ingreso <input name="received" type="date" required></label><label>Fecha de vencimiento <input name="expiry" type="date" required></label><label>Cantidad ingresada <input name="quantity" type="number" min="1" max="1000000000" step="1" required placeholder="0"></label><label>Precio de ingreso por unidad <input name="cost" type="number" min="0" max="1000000000" step="0.01" required placeholder="0.00"></label></div><div class="dialog-actions"><button type="button" class="button button-outline close-dialog">Cancelar</button><button class="button button-primary" type="submit">Guardar ingreso</button></div></form></dialog>
+
+  <dialog id="output-dialog"><form id="output-form"><div class="dialog-heading"><div><span class="dialog-kicker">MOVIMIENTOS</span><h2>Registrar salida</h2><p>Selecciona el lote del que saldrán las unidades.</p></div><button type="button" class="close-dialog" aria-label="Cerrar">×</button></div><div class="form-grid"><label class="full">Lote disponible <select name="lotId" required></select><small>Los lotes se ordenan por fecha de vencimiento.</small></label><label>Cantidad <input name="quantity" type="number" min="1" max="1000000000" step="1" required placeholder="0"></label><label>Motivo <select name="reason" required><option value="Venta">Venta</option><option value="Ajuste">Ajuste de inventario</option><option value="Vencimiento">Vencimiento</option><option value="Devolución">Devolución</option><option value="Otro">Otro</option></select></label><label id="sale-price-field">Precio de venta por unidad <input name="unitPrice" type="number" min="0" max="1000000000" step="0.01" required placeholder="0.00"></label><label id="sale-cost-field">Precio de ingreso por unidad <input name="unitCost" type="number" min="0" max="1000000000" step="0.01" required placeholder="0.00"><small id="sale-cost-help">Costo del lote seleccionado.</small></label><label class="full">Nota <input name="note" maxlength="150" placeholder="Detalle opcional"></label></div><div class="dialog-actions"><button type="button" class="button button-outline close-dialog">Cancelar</button><button class="button button-primary" type="submit">Guardar salida</button></div></form></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
